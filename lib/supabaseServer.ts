@@ -143,6 +143,9 @@ export async function updateReportPending(
   if (existing.user_id !== userId) {
     throw new Error(`Report not found: ${reportId}`);
   }
+  // Already submitted by this user: leave the row untouched so the caller can
+  // safely re-send the admin notification after an earlier delivery failure.
+  if (existing.report_status === 'pending_approval') return;
   if (existing.report_status !== 'draft') {
     throw new Error(`Report is not a draft: ${reportId}`);
   }

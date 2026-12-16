@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getReport, updateReportPending } from '@/lib/supabaseServer';
 import { sendApprovalRequest } from '@/lib/discordServer';
+import { rateLimit, tooManyRequests } from '@/lib/rateLimit';
 
 const bodySchema = z.object({
   contactName: z.string().min(1).optional(),
@@ -10,6 +11,9 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const retryAfter = rateLimit(request, 'request-approval', 5, 10 * 60_000);
+  if (retryAfter !== null) return tooManyRequests(retryAfter);
+
   try {
     const body = await request.json();
     const parsed = bodySchema.safeParse(body);
