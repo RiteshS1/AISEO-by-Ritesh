@@ -563,6 +563,7 @@ const AuditTool: React.FC<AuditToolProps> = ({ initialData, initialReportId, isP
                   value={formData[AUDIT_FORM_QUESTIONS[formStep].name]}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown}
+                  maxLength={1000}
                   placeholder={AUDIT_FORM_QUESTIONS[formStep].placeholder}
                   className='w-full bg-transparent border-b border-white/10 py-4 text-lg sm:text-xl md:text-2xl text-white transition-all placeholder:text-white/40 font-bold tracking-tight focus:outline-none focus:ring-1 focus:ring-lime-400 focus:border-lime-400'
                 />

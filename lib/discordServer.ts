@@ -1,3 +1,9 @@
+// Discord rejects the whole message if any embed field value is empty or over 1024 characters.
+function fieldValue(value: string): string {
+  if (!value.trim()) return '—';
+  return value.length > 1024 ? `${value.slice(0, 1023)}…` : value;
+}
+
 export interface ApprovalRequestParams {
   contactName: string;
   brandName: string;
@@ -22,11 +28,11 @@ export async function sendApprovalRequest(
         title: 'Report approval requested',
         color: 0x57f287,
         fields: [
-          { name: 'Name', value: params.contactName, inline: false },
-          { name: 'Email', value: params.email, inline: true },
-          { name: 'Brand', value: params.brandName, inline: true },
-          { name: 'Industry', value: params.industry, inline: true },
-          { name: 'Website', value: params.websiteUrl, inline: false },
+          { name: 'Name', value: fieldValue(params.contactName), inline: false },
+          { name: 'Email', value: fieldValue(params.email), inline: true },
+          { name: 'Brand', value: fieldValue(params.brandName), inline: true },
+          { name: 'Industry', value: fieldValue(params.industry), inline: true },
+          { name: 'Website', value: fieldValue(params.websiteUrl), inline: false },
           {
             name: 'AI Score',
             value: String(params.overallScore),
@@ -66,8 +72,8 @@ export async function sendFeedback(params: { email: string; feedback: string }):
         title: 'User feedback received',
         color: 0xd9ff00,
         fields: [
-          { name: 'Email', value: params.email, inline: true },
-          { name: 'Feedback', value: params.feedback, inline: false },
+          { name: 'Email', value: fieldValue(params.email), inline: true },
+          { name: 'Feedback', value: fieldValue(params.feedback), inline: false },
           { name: 'Submitted', value: new Date().toISOString(), inline: false },
         ],
       }],
@@ -95,9 +101,9 @@ export async function sendConsultationRequest(params: {
         title: 'Consultation request received',
         color: 0xd9ff00,
         fields: [
-          { name: 'Email', value: params.email, inline: true },
-          { name: 'Service', value: params.service, inline: true },
-          { name: 'Message', value: params.message, inline: false },
+          { name: 'Email', value: fieldValue(params.email), inline: true },
+          { name: 'Service', value: fieldValue(params.service), inline: true },
+          { name: 'Message', value: fieldValue(params.message), inline: false },
         ],
       }],
     }),
