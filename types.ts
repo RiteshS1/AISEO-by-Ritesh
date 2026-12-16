@@ -29,7 +29,7 @@ export interface PillarDetail {
 
 export interface TechnicalCheckPoint {
   point: string;
-  status: 'Pass' | 'Fail' | 'Warning';
+  status: 'Pass' | 'Fail' | 'Warning' | 'Not verified';
   observation: string;
 }
 

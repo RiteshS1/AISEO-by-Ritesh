@@ -85,6 +85,7 @@ function scoreColor(value: number) {
 }
 
 function statusColor(status: string) {
+  if (status === 'Not verified') return COLORS.muted
   if (status === 'Pass' || status === 'Optimal' || status === 'High') return COLORS.pass
   if (status === 'Warning' || status === 'Average' || status === 'Medium') return COLORS.warn
   return COLORS.fail
@@ -403,7 +404,7 @@ export default function ReportPdfDocument({ result, inputs, generatedAt }: Repor
                 {[
                   ['Recommendation', `${pct(engine.recommendationLikelihood)}%`],
                   ['Brand authority', `${pct(engine.brandAuthority)}%`],
-                  ['Citations', String(Number(engine.citationCount) || 0)],
+                  [result.evidenceBased ? 'Citations (est.)' : 'Citations', String(Number(engine.citationCount) || 0)],
                   ['Sentiment', truncate(clean(engine.sentiment), 18) || '-'],
                 ].map(([k, v]) => (
                   <View key={k} style={{ flex: 1 }}>
