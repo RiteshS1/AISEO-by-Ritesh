@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
 
 type Message = { role: 'user' | 'assistant'; content: string };
@@ -36,9 +37,16 @@ export default function AIChatWidget() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: newHistory }),
+        body: JSON.stringify({ messages: newHistory.slice(-16) }),
       });
 
+      if (res.status === 429) {
+        setMessages([
+          ...newHistory,
+          { role: 'assistant', content: "You're sending messages quite fast. Please try again in a few minutes." },
+        ]);
+        return;
+      }
       if (!res.ok) throw new Error('API Error');
       const data = await res.json();
 
@@ -132,10 +140,19 @@ export default function AIChatWidget() {
             <div ref={messagesEndRef} />
           </div>
 
+          <Link
+            href="/dashboard/audit"
+            onClick={() => setIsOpen(false)}
+            className="mx-3 mb-3 py-2 text-center rounded-lg border border-lime-400/30 text-xs font-semibold text-lime-400 hover:bg-lime-400/10 transition-colors"
+          >
+            Start an audit →
+          </Link>
+
           {/* Input Area */}
           <div className="p-3 bg-slate-900 border-t border-lime-400/20 flex gap-2">
             <input
               type="text"
+              maxLength={2000}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
