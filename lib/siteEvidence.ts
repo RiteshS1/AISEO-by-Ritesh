@@ -12,8 +12,15 @@ import zlib from 'node:zlib';
 
 export type CheckStatus = 'Pass' | 'Fail' | 'Warning' | 'Not verified';
 export type Check = { point: string; status: CheckStatus; observation: string };
+export type SocialProfile = {
+  platform: string;
+  presence: 'Medium' | 'None';
+  sentiment: string;
+  observation: string;
+};
 export type SiteEvidence = {
   checks: Check[];
+  social: SocialProfile[];
   /** Mobile Lighthouse performance score, if PageSpeed Insights answered. */
   pageSpeed: number | null;
   coreWebVitals: string | null;
@@ -154,6 +161,40 @@ function jsonLdTypes(html: string): string[] {
     }
   }
   return Array.from(types);
+}
+
+const SOCIAL_PLATFORMS: [string, string[]][] = [
+  ['LinkedIn', ['linkedin.com']],
+  ['X (Twitter)', ['x.com', 'twitter.com']],
+  ['GitHub', ['github.com']],
+  ['Instagram', ['instagram.com']],
+  ['Facebook', ['facebook.com']],
+  ['YouTube', ['youtube.com', 'youtu.be']],
+];
+
+/** Which social profiles the homepage links to, from anchors and JSON-LD `sameAs`. */
+export function socialProfiles(html: string | null): SocialProfile[] {
+  const urls: URL[] = [];
+  for (const match of (html ?? '').replace(/\\\//g, '/').matchAll(/https?:\/\/[^\s"'<>\\)]+/gi)) {
+    try {
+      urls.push(new URL(match[0]));
+    } catch {
+      // Not a usable URL.
+    }
+  }
+  return SOCIAL_PLATFORMS.map(([platform, domains]) => {
+    if (html === null) {
+      return { platform, presence: 'None', sentiment: 'Not verified', observation: 'The homepage could not be read, so profile links were not checked.' };
+    }
+    const link = urls.find((u) => {
+      const host = u.hostname.toLowerCase();
+      return u.pathname.length > 1 && !/^\/(share|sharer|intent)/i.test(u.pathname) &&
+        domains.some((d) => host === d || host.endsWith(`.${d}`));
+    });
+    return link
+      ? { platform, presence: 'Medium', sentiment: 'Not verified', observation: `Linked from the homepage: ${(link.origin + link.pathname).slice(0, 200)}. Activity and engagement are not measured.` }
+      : { platform, presence: 'None', sentiment: 'Not verified', observation: `No ${platform} profile link found on the homepage.` };
+  });
 }
 
 const AI_CRAWLERS = ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'];
@@ -309,6 +350,7 @@ export async function collectSiteEvidence(websiteUrl: string): Promise<SiteEvide
   const page = usable ? pageChecks(usable) : null;
 
   return {
+    social: socialProfiles(usable ? usable.body : null),
     checks: [
       ...(page?.checks ?? PAGE_POINTS.map((point) => unknown(point, why))),
       ...siteFileChecks(robots, sitemap, llms),
