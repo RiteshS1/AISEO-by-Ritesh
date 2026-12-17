@@ -6,6 +6,7 @@ import {
   ensureProfile,
   reserveAuditSlot,
   refundAuditSlot,
+  reuseDraftReport,
 } from '@/lib/supabaseServer';
 
 export async function POST(request: Request) {
@@ -27,6 +28,11 @@ export async function POST(request: Request) {
       );
     }
     const inputs = parsed.data;
+    // An earlier attempt that was never submitted already used a credit: continue it.
+    const draftId = await reuseDraftReport(user.id, inputs);
+    if (draftId) {
+      return NextResponse.json({ success: true, reportId: draftId, reportStatus: 'draft' });
+    }
     const reserved = await reserveAuditSlot(user.id);
     if (!reserved) return NextResponse.json({ error: 'No audit credits remaining' }, { status: 403 });
     let reportId: string;

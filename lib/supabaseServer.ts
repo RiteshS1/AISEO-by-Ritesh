@@ -67,6 +67,38 @@ export async function saveReport(
   return data.report_id;
 }
 
+/**
+ * A draft has already been paid for with a credit but was never submitted for
+ * review. Returns its ID after replacing its inputs, or null if there is none.
+ */
+export async function reuseDraftReport(userId: string, inputs: unknown): Promise<string | null> {
+  const supabase = getSupabase();
+  const draftId = await findDraftReportId(userId);
+  if (!draftId) return null;
+  const { data, error } = await supabase
+    .from('reports')
+    .update({ inputs, updated_at: new Date().toISOString() })
+    .eq('report_id', draftId)
+    .eq('user_id', userId)
+    .eq('report_status', 'draft')
+    .select('report_id')
+    .maybeSingle();
+  if (error) throw new Error(`Supabase draft update failed: ${error.message}`);
+  return data?.report_id ?? null;
+}
+
+export async function findDraftReportId(userId: string): Promise<string | null> {
+  const { data, error } = await getSupabase()
+    .from('reports')
+    .select('report_id')
+    .eq('user_id', userId)
+    .eq('report_status', 'draft')
+    .order('created_at', { ascending: false })
+    .limit(1);
+  if (error) throw new Error(`Supabase draft lookup failed: ${error.message}`);
+  return data?.[0]?.report_id ?? null;
+}
+
 export async function getReport(
   reportId: string
 ): Promise<{
