@@ -16,6 +16,7 @@ type ReportMeta = {
   email: string | null;
   userId: string | null;
   adminNotes: string | null;
+  canRetryGeneration?: boolean;
 };
 
 export default function AdminReviewClient({ reportId }: { reportId: string }) {
@@ -67,11 +68,12 @@ export default function AdminReviewClient({ reportId }: { reportId: string }) {
   const canGenerate = data.reportStatus === 'pending_approval';
   const canPublish = data.reportStatus === 'in_review';
   const canReject = canGenerate || canPublish;
+  const canRetry = data.reportStatus === 'generating' && Boolean(data.canRetryGeneration);
   const inputs = data.inputs as { brandName?: string; industry?: string; websiteUrl?: string };
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-50 selection:bg-lime-500/30">
-      <section className={`pt-20 px-6 ${canGenerate || canPublish ? 'pb-28' : 'pb-20'}`}>
+      <section className={`pt-20 px-6 ${canGenerate || canPublish || canRetry ? 'pb-28' : 'pb-20'}`}>
         <div className="max-w-5xl mx-auto">
           {error && <p className="mb-6 text-red-400 text-sm">{error}</p>}
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 p-5 bg-slate-900/60 border border-white/10 rounded-[7px]">
@@ -111,6 +113,18 @@ export default function AdminReviewClient({ reportId }: { reportId: string }) {
           )}
         </div>
       </section>
+      {canRetry && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-lime-500 p-4">
+          <div className="max-w-5xl mx-auto">
+            <p className="text-amber-300 text-xs text-center mb-3">
+              The previous generation did not finish. Retrying does not use another credit. If the retry fails, you can reject and refund.
+            </p>
+            <button type="button" onClick={() => transition('/api/rerun', 'in_review').then(() => window.location.reload())} disabled={busy} className="w-full py-5 bg-lime-400 text-black font-black uppercase text-sm rounded-[7px] disabled:opacity-50">
+              {busy ? 'Working...' : 'Retry generation'}
+            </button>
+          </div>
+        </div>
+      )}
       {(canGenerate || canPublish) && (
         <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-lime-500 p-4">
           <div className="max-w-5xl mx-auto flex gap-4">

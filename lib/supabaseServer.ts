@@ -100,7 +100,18 @@ export type ReportWithMeta = {
   contact_name: string | null;
   user_id: string | null;
   admin_notes: string | null;
+  updated_at: string;
 };
+
+// Must exceed `maxDuration` of the approve/rerun routes, so a run older than this is dead.
+const STALE_GENERATION_MS = 6 * 60_000;
+
+export function isGenerationStale(report: Pick<ReportWithMeta, 'report_status' | 'updated_at'>): boolean {
+  return (
+    report.report_status === 'generating' &&
+    Date.now() - new Date(report.updated_at).getTime() > STALE_GENERATION_MS
+  );
+}
 
 export async function getReportWithMeta(
   reportId: string
@@ -108,7 +119,7 @@ export async function getReportWithMeta(
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from('reports')
-    .select('report_id, created_at, inputs, result, email, report_status, contact_name, user_id, admin_notes')
+    .select('report_id, created_at, updated_at, inputs, result, email, report_status, contact_name, user_id, admin_notes')
     .eq('report_id', reportId)
     .single();
   if (error || !data) return null;
@@ -122,6 +133,7 @@ export async function getReportWithMeta(
     contact_name: data.contact_name ?? null,
     user_id: data.user_id ?? null,
     admin_notes: data.admin_notes ?? null,
+    updated_at: data.updated_at,
   };
 }
 
@@ -143,6 +155,9 @@ export async function updateReportPending(
   if (existing.user_id !== userId) {
     throw new Error(`Report not found: ${reportId}`);
   }
+  // Already submitted by this user: leave the row untouched so the caller can
+  // safely re-send the admin notification after an earlier delivery failure.
+  if (existing.report_status === 'pending_approval') return;
   if (existing.report_status !== 'draft') {
     throw new Error(`Report is not a draft: ${reportId}`);
   }
@@ -163,7 +178,7 @@ export async function beginReportGeneration(reportId: string): Promise<void> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from('reports')
-    .update({ report_status: 'generating' })
+    .update({ report_status: 'generating', updated_at: new Date().toISOString() })
     .eq('report_id', reportId)
     .eq('report_status', 'pending_approval')
     .select('report_id')
@@ -197,7 +212,7 @@ export async function setReportStatus(
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from('reports')
-    .update({ report_status: to })
+    .update({ report_status: to, updated_at: new Date().toISOString() })
     .eq('report_id', reportId)
     .eq('report_status', from)
     .select('report_id')
@@ -206,6 +221,23 @@ export async function setReportStatus(
     throw new Error(`Supabase update failed: ${error.message}`);
   }
   if (!data) throw new Error(`Report cannot transition from ${from}: ${reportId}`);
+}
+
+/**
+ * Takes over a generation whose function died. Matching on the previously read
+ * `updated_at` makes this atomic: of two concurrent retries, only one succeeds.
+ */
+export async function reclaimStaleGeneration(reportId: string, previousUpdatedAt: string): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from('reports')
+    .update({ updated_at: new Date().toISOString() })
+    .eq('report_id', reportId)
+    .eq('report_status', 'generating')
+    .eq('updated_at', previousUpdatedAt)
+    .select('report_id')
+    .maybeSingle();
+  if (error) throw new Error(`Supabase update failed: ${error.message}`);
+  return Boolean(data);
 }
 
 export async function markGenerationRetryable(reportId: string, note: string): Promise<void> {

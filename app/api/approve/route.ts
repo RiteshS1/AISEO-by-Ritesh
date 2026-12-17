@@ -10,7 +10,7 @@ import {
 } from '@/lib/supabaseServer';
 import type { AuditInputs } from '@/lib/schemas/auditInputs';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const bodySchema = z.object({
   reportId: z.string().uuid(),

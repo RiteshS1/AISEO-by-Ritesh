@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { sendConsultationRequest } from '@/lib/discordServer';
+import { rateLimit, tooManyRequests } from '@/lib/rateLimit';
 
 const consultationSchema = z.object({
   email: z.string().email(),
@@ -9,6 +10,9 @@ const consultationSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const retryAfter = rateLimit(request, 'consultation', 5, 10 * 60_000);
+  if (retryAfter !== null) return tooManyRequests(retryAfter);
+
   try {
     const parsed = consultationSchema.safeParse(await request.json());
     if (!parsed.success) {

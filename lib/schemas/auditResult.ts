@@ -14,11 +14,12 @@ const checklistStatusSchema = z
   .string()
   .transform((s) => {
     const v = (s?.trim?.() ?? '').toLowerCase();
+    if (v === 'not verified') return 'Not verified';
     if (v === 'pass' || /optimal|excellent|good|strong|yes/i.test(v)) return 'Pass';
     if (v === 'fail' || /critical|poor|bad|no/i.test(v)) return 'Fail';
     return 'Warning';
   })
-  .pipe(z.enum(['Pass', 'Fail', 'Warning']));
+  .pipe(z.enum(['Pass', 'Fail', 'Warning', 'Not verified']));
 
 const presenceSchema = z
   .string()
@@ -157,6 +158,8 @@ export const auditResultSchema = z.object({
   competitors: z.array(competitorDataSchema).optional().default([]),
   globalRecommendations: z.array(globalRecommendationSchema),
   sources: z.array(sourceSchema).optional().default([]),
+  /** Set on reports whose checklist was measured from the live site. Absent on older reports. */
+  evidenceBased: z.boolean().optional(),
 });
 
 export type AuditResult = z.infer<typeof auditResultSchema>;

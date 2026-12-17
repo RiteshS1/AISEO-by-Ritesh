@@ -62,6 +62,9 @@ const CHAR_REPLACEMENTS: Record<string, string> = {
 function clean(value: unknown): string {
   const text = value === null || value === undefined ? '' : String(value)
   return text
+    // Models often emit these hyphens and spaces, which the bundled font has no glyphs for ("3‑6" would print as "36").
+    .replace(/[‐-‒]/g, '-')
+    .replace(/ /g, ' ')
     .replace(/[→←✓✔✗ ​️]/g, (c) => CHAR_REPLACEMENTS[c] ?? '')
     .replace(SUPPORTED_CHARS, '')
     .replace(/[ \t]+/g, ' ')
@@ -85,6 +88,7 @@ function scoreColor(value: number) {
 }
 
 function statusColor(status: string) {
+  if (status === 'Not verified') return COLORS.muted
   if (status === 'Pass' || status === 'Optimal' || status === 'High') return COLORS.pass
   if (status === 'Warning' || status === 'Average' || status === 'Medium') return COLORS.warn
   return COLORS.fail
@@ -403,7 +407,7 @@ export default function ReportPdfDocument({ result, inputs, generatedAt }: Repor
                 {[
                   ['Recommendation', `${pct(engine.recommendationLikelihood)}%`],
                   ['Brand authority', `${pct(engine.brandAuthority)}%`],
-                  ['Citations', String(Number(engine.citationCount) || 0)],
+                  [result.evidenceBased ? 'Citations (est.)' : 'Citations', String(Number(engine.citationCount) || 0)],
                   ['Sentiment', truncate(clean(engine.sentiment), 18) || '-'],
                 ].map(([k, v]) => (
                   <View key={k} style={{ flex: 1 }}>

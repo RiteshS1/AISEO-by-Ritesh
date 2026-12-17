@@ -563,6 +563,7 @@ const AuditTool: React.FC<AuditToolProps> = ({ initialData, initialReportId, isP
                   value={formData[AUDIT_FORM_QUESTIONS[formStep].name]}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown}
+                  maxLength={1000}
                   placeholder={AUDIT_FORM_QUESTIONS[formStep].placeholder}
                   className='w-full bg-transparent border-b border-white/10 py-4 text-lg sm:text-xl md:text-2xl text-white transition-all placeholder:text-white/40 font-bold tracking-tight focus:outline-none focus:ring-1 focus:ring-lime-400 focus:border-lime-400'
                 />
@@ -1022,7 +1023,7 @@ const AuditTool: React.FC<AuditToolProps> = ({ initialData, initialReportId, isP
                       {(result.technicalChecklist || []).map((item, i) => (
                         <div
                           key={i}
-                          className={`group p-6 bg-white/[0.01] border border-white/5 rounded-[8px] border-l-4 transition-all hover:bg-white/[0.03] hover:-translate-y-1 ${item.status === 'Pass' ? 'border-l-emerald-500/50 hover:border-l-emerald-400' : item.status === 'Warning' ? 'border-l-amber-500/50 hover:border-l-amber-400' : 'border-l-red-500/50 hover:border-l-red-500'}`}
+                          className={`group p-6 bg-white/[0.01] border border-white/5 rounded-[8px] border-l-4 transition-all hover:bg-white/[0.03] hover:-translate-y-1 ${item.status === 'Pass' ? 'border-l-emerald-500/50 hover:border-l-emerald-400' : item.status === 'Warning' ? 'border-l-amber-500/50 hover:border-l-amber-400' : item.status === 'Not verified' ? 'border-l-slate-500/50 hover:border-l-slate-400' : 'border-l-red-500/50 hover:border-l-red-500'}`}
                         >
                           <div className='flex justify-between items-start gap-4 mb-4'>
                             <div className='flex flex-col'>
@@ -1032,7 +1033,7 @@ const AuditTool: React.FC<AuditToolProps> = ({ initialData, initialReportId, isP
                               </span>
                             </div>
                             <span
-                              className={`text-[9px] font-black uppercase px-2 py-1 rounded shrink-0 shadow-sm ${item.status === 'Pass' ? 'text-emerald-400 bg-emerald-400/5 border border-emerald-400/20' : item.status === 'Warning' ? 'text-amber-400 bg-amber-400/5 border border-amber-400/20' : 'text-red-500 bg-red-500/5 border border-red-500/20'}`}
+                              className={`text-[9px] font-black uppercase px-2 py-1 rounded shrink-0 shadow-sm ${item.status === 'Pass' ? 'text-emerald-400 bg-emerald-400/5 border border-emerald-400/20' : item.status === 'Warning' ? 'text-amber-400 bg-amber-400/5 border border-amber-400/20' : item.status === 'Not verified' ? 'text-slate-400 bg-slate-400/5 border border-slate-400/20' : 'text-red-500 bg-red-500/5 border border-red-500/20'}`}
                             >
                               {item.status}
                             </span>
