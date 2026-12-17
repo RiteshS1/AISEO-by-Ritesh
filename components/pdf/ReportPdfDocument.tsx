@@ -62,6 +62,9 @@ const CHAR_REPLACEMENTS: Record<string, string> = {
 function clean(value: unknown): string {
   const text = value === null || value === undefined ? '' : String(value)
   return text
+    // Models often emit these hyphens and spaces, which the bundled font has no glyphs for ("3‑6" would print as "36").
+    .replace(/[‐-‒]/g, '-')
+    .replace(/ /g, ' ')
     .replace(/[→←✓✔✗ ​️]/g, (c) => CHAR_REPLACEMENTS[c] ?? '')
     .replace(SUPPORTED_CHARS, '')
     .replace(/[ \t]+/g, ' ')
