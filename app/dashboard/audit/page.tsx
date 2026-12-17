@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { getProfile } from '@/lib/supabaseServer';
+import { findDraftReportId, getProfile } from '@/lib/supabaseServer';
 import AuditPageClient from './AuditPageClient';
 
 export default async function DashboardAuditPage() {
@@ -9,7 +9,7 @@ export default async function DashboardAuditPage() {
   } = await supabase.auth.getUser();
   if (!user) return null;
   const profile = await getProfile(user.id);
-  const allowed = (profile?.credits_remaining ?? 0) > 0;
+  const allowed = (profile?.credits_remaining ?? 0) > 0 || Boolean(await findDraftReportId(user.id));
   const prefillContactName =
     (user.user_metadata?.full_name as string) ||
     (user.user_metadata?.name as string) ||
