@@ -811,7 +811,7 @@ const AuditTool: React.FC<AuditToolProps> = ({ initialData, initialReportId, isP
                       </h1>
                       <div className='flex items-center justify-center gap-4 md:gap-6 mt-8 md:mt-10'>
                         <div className='h-[1px] w-12 bg-white/10'></div>
-                        <p className='text-slate-400 text-xs sm:text-sm font-black uppercase tracking-[0.6em]'>2025 Visibility Intelligence</p>
+                        <p className='text-slate-400 text-xs sm:text-sm font-black uppercase tracking-[0.6em]'>Visibility Intelligence Report</p>
                         <div className='h-[1px] w-12 bg-white/10'></div>
                       </div>
                     </div>
