@@ -22,7 +22,8 @@ export type SiteEvidence = {
 };
 
 const FETCH_TIMEOUT_MS = 8_000;
-const PAGESPEED_TIMEOUT_MS = 25_000;
+// An uncached Lighthouse run often takes 30s or more.
+const PAGESPEED_TIMEOUT_MS = 60_000;
 const MAX_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
 const USER_AGENT = 'Mozilla/5.0 (compatible; AISEO-Audit/1.0)';
